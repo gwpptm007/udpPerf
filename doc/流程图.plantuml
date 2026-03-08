@@ -1,0 +1,42 @@
+@startuml
+
+start
+
+:解析命令行参数 => 判断 mode= uplink/downlink?;
+if (mode == "uplink"?) then (Uplink)
+  :客户端(C) 启动 => 发送 HELLO -> READY 与服务器(S);
+  :C -> S: 发送 TEST_PARAM (mode=uplink, 包大小, 带宽, 等);
+  :S -> C: PARAM_OK;
+  :客户端开始并发发包;
+  :服务器持续接收并更新统计;
+
+  if (服务器30秒无新包?) then (是)
+    :服务器 finalize => 计算 FinalStats;
+    :服务器发送 SERVER_STAT => 客户端;
+    :客户端最终显示完整统计(含 server_stat);
+  else (否)
+    :继续接收;
+  endif
+
+else (Downlink)
+  :客户端(C) 启动 => 发送 HELLO -> READY 与服务器(S);
+  :C -> S: 发送 TEST_PARAM (mode=downlink, 包大小, 带宽, 等);
+  :S -> C: PARAM_OK;
+  :服务器开始并发发包;
+  :客户端持续收包并更新统计;
+
+  if (客户端30秒无新包?) then (是)
+    :客户端 finalize => 计算 ClientStats(收包数);
+    :客户端发送 REQ_STAT => 服务器;
+    :服务器 finalize => 计算 FinalStats;
+    :服务器发送 SERVER_STAT => 客户端;
+    :客户端最终结合 server_stat 显示完整统计;
+  else (否)
+    :继续收包;
+  endif
+
+endif
+
+stop
+
+@enduml

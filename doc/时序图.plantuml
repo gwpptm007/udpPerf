@@ -1,0 +1,31 @@
+@startuml
+
+title udpPerf 上下行测试时序
+
+actor Client as C
+actor Server as S
+
+== Uplink 流程 ==
+C -> S: HELLO
+S -> C: READY
+C -> S: TEST_PARAM(mode=uplink, packetSize, bandwidth, ...)
+S -> C: PARAM_OK
+note over C,S: Client 并发发送UDP包，Server持续接收
+
+note over S: 若30s内无新包 => finalize
+S -> C: SERVER_STAT
+C -> C: 客户端显示最终统计(Final => ...)
+
+== Downlink 流程 ==
+C -> S: HELLO
+S -> C: READY
+C -> S: TEST_PARAM(mode=downlink, packetSize, bandwidth, ...)
+S -> C: PARAM_OK
+note over S,C: Server 并发发包，Client持续收包
+
+note over C: 若30s内无新包 => client finalize
+C -> S: REQ_STAT (请求服务器统计)
+S -> C: SERVER_STAT
+C -> C: 客户端结合 server_stat 最终显示统计(Final => ...)
+
+@enduml
